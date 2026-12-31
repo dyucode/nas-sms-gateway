@@ -1,7 +1,7 @@
 services:
   smsgw:
     build: .
-    image: smsgw:0.2.2
+    image: smsgw:1.0.0
     container_name: smsgw
     restart: unless-stopped
     # Root is needed to open the USB node (crw------- root). Everything else is locked down.

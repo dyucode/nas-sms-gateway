@@ -1,0 +1,9 @@
+{
+  "name": "NAS Remote Phone",
+  "short_name": "Remote Phone",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "description": "Self-hosted remote phone and SMS web app backed by a USB 4G module on your NAS."
+}

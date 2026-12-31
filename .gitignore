@@ -1,6 +1,7 @@
 secrets/*
 !secrets/.keep
 data/
+data*/
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -9,5 +10,8 @@ __pycache__/
 .coverage
 *.zip
 *.log
+*.crt
+*.pem
+*.key
 run.txt
 chatid.txt

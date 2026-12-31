@@ -1,9 +1,11 @@
-"""smsgw: receive-only SMS gateway for the Baiwang/DJI cellular dongle (2ca3:4006).
+"""smsgw: self-hosted USB 4G SMS gateway and Remote Phone web app (2ca3:4006).
 
-Reads SMS over the module's USB AT interface (libusb, userspace) and forwards
-them to a Synology Chat incoming webhook. It never sends or modifies SMS and
-never touches eSIM profiles. It deletes SMS only if DELETE_DELIVERED=1 is set,
-and then only messages every channel has confirmed.
+Two deployment modes share the same pure-userspace libusb engine:
+- Receive-only SMS gateway (``python -m smsgw``): strict read-only AT policy,
+  forwards incoming SMS to Synology Chat and/or Telegram with full supervision.
+- NAS Remote Phone (``python -m smsgw.phone_main``): adds VoLTE voice calling
+  (dial/answer/hangup/DTMF + 8kHz PCM via ``AT+QPCMV=1,2``), bidirectional SMS,
+  cross-platform Web App (PWA), local Root CA HTTPS, and random login tokens.
 """
 
-__version__ = "0.2.2"
+__version__ = "1.0.0"

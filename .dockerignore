@@ -1,4 +1,13 @@
-tests
-data
-secrets
+.git
+.venv
+.pytest_cache
+.ruff_cache
 __pycache__
+*.pyc
+data
+data-sim
+data-phone
+secrets
+tests
+*.log
+*.zip

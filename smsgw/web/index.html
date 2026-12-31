@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>NAS Remote Phone</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Auth Overlay -->
+  <div id="auth-screen" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="auth-icon">📱</div>
+      <h1>NAS Remote Phone</h1>
+      <p class="auth-sub">请输入群晖网关的访问令牌（Token）</p>
+      <form id="login-form">
+        <input id="token-input" type="password" placeholder="Access Token" autocomplete="current-password" required />
+        <button type="submit" class="btn primary full">登录连接</button>
+      </form>
+      <div id="auth-error" class="error-text"></div>
+      <div id="ca-hint" class="hidden" style="margin-top:14px;font-size:12px;color:#94a3b8;">
+        浏览器提示 Not secure？<a href="/ca.crt" style="color:#60a5fa;">下载本地信任证书 (ca.crt)</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app" class="app hidden">
+    <header class="topbar">
+      <div class="brand">
+        <span id="modem-dot" class="dot offline"></span>
+        <span class="brand-title">Remote Phone</span>
+        <span id="sim-badge" class="badge sim hidden">SIMULATOR</span>
+      </div>
+      <div class="status-pills">
+        <span id="net-pill" class="pill">--</span>
+        <span id="volte-pill" class="pill volte hidden">VoLTE</span>
+        <span id="sig-pill" class="pill">--</span>
+        <button id="btn-sim-call" class="btn ghost sm hidden" title="触发模拟来电">模拟来电</button>
+        <button id="btn-sim-sms" class="btn ghost sm hidden" title="触发模拟来信">模拟来信</button>
+        <button id="btn-logout" class="btn ghost sm">退出</button>
+      </div>
+    </header>
+
+    <!-- Incoming Call Banner -->
+    <div id="incoming-banner" class="incoming-banner hidden">
+      <div class="incoming-info">
+        <span class="pulse-ring">📞</span>
+        <div>
+          <div class="incoming-label">来电</div>
+          <div id="incoming-peer" class="incoming-peer">--</div>
+        </div>
+      </div>
+      <div class="incoming-actions">
+        <button id="btn-answer" class="btn accept">接听</button>
+        <button id="btn-decline" class="btn danger">挂断</button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs">
+      <button class="tab active" data-tab="phone">电话</button>
+      <button class="tab" data-tab="messages">短信</button>
+    </nav>
+
+    <!-- PHONE VIEW -->
+    <main id="view-phone" class="view phone-layout">
+      <section class="card dialer-card">
+        <!-- Idle Dialer -->
+        <div id="dialer-idle">
+          <div class="number-display">
+            <input id="dial-input" type="tel" placeholder="输入号码（支持 +86 / +1）" autocomplete="off" />
+            <button id="btn-backspace" class="icon-btn" title="退格">⌫</button>
+          </div>
+          <div class="keypad" id="main-keypad">
+            <button data-key="1"><strong>1</strong><span>&nbsp;</span></button>
+            <button data-key="2"><strong>2</strong><span>ABC</span></button>
+            <button data-key="3"><strong>3</strong><span>DEF</span></button>
+            <button data-key="4"><strong>4</strong><span>GHI</span></button>
+            <button data-key="5"><strong>5</strong><span>JKL</span></button>
+            <button data-key="6"><strong>6</strong><span>MNO</span></button>
+            <button data-key="7"><strong>7</strong><span>PQRS</span></button>
+            <button data-key="8"><strong>8</strong><span>TUV</span></button>
+            <button data-key="9"><strong>9</strong><span>WXYZ</span></button>
+            <button data-key="*"><strong>*</strong><span>&nbsp;</span></button>
+            <button data-key="0" data-long="+"><strong>0</strong><span>+</span></button>
+            <button data-key="#"><strong>#</strong><span>&nbsp;</span></button>
+          </div>
+          <div class="dial-actions">
+            <button id="btn-plus" class="btn ghost sm">+ 号</button>
+            <button id="btn-call" class="btn call-btn">📞 拨打</button>
+            <button id="btn-dial-sms" class="btn ghost sm">发短信</button>
+          </div>
+        </div>
+
+        <!-- Active Call HUD -->
+        <div id="dialer-active" class="active-call hidden">
+          <div class="call-status-label" id="active-state-label">正在呼叫...</div>
+          <div class="call-peer-big" id="active-peer">--</div>
+          <div class="call-timer" id="active-timer">00:00</div>
+          <div class="audio-hint" id="audio-status">音频通道连接中...</div>
+
+          <div id="incall-dtmf" class="keypad compact hidden">
+            <button data-dtmf="1">1</button><button data-dtmf="2">2</button><button data-dtmf="3">3</button>
+            <button data-dtmf="4">4</button><button data-dtmf="5">5</button><button data-dtmf="6">6</button>
+            <button data-dtmf="7">7</button><button data-dtmf="8">8</button><button data-dtmf="9">9</button>
+            <button data-dtmf="*">*</button><button data-dtmf="0">0</button><button data-dtmf="#">#</button>
+          </div>
+
+          <div class="call-controls">
+            <button id="btn-mute" class="btn ghost">🎤 静音</button>
+            <button id="btn-toggle-dtmf" class="btn ghost">⌨️ 按键</button>
+            <button id="btn-hangup" class="btn danger">挂断</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card history-card">
+        <div class="card-header">
+          <h2>最近通话</h2>
+          <button id="btn-refresh-calls" class="btn ghost sm">刷新</button>
+        </div>
+        <div id="call-list" class="list-body">
+          <div class="empty">暂无通话记录</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MESSAGES VIEW -->
+    <main id="view-messages" class="view messages-layout hidden">
+      <aside class="card threads-card">
+        <div class="card-header">
+          <h2>短信会话</h2>
+          <button id="btn-new-sms" class="btn primary sm">新短信</button>
+        </div>
+        <div id="thread-list" class="list-body">
+          <div class="empty">暂无短信</div>
+        </div>
+      </aside>
+
+      <section class="card chat-card">
+        <div class="card-header">
+          <div class="chat-peer-wrap">
+            <input id="sms-peer-input" type="tel" class="peer-input" placeholder="收件人号码（例如 +86138...）" />
+          </div>
+          <button id="btn-call-peer" class="btn ghost sm" title="直接拨打该号码">📞 拨打</button>
+        </div>
+        <div id="message-list" class="chat-body">
+          <div class="empty">选择左侧会话或输入号码发送短信</div>
+        </div>
+        <form id="sms-form" class="sms-composer">
+          <textarea id="sms-text" rows="2" placeholder="输入短信内容..."></textarea>
+          <div class="composer-bar">
+            <span id="sms-counter" class="muted">GSM-7 · 0/160 (1 条)</span>
+            <button type="submit" id="btn-send-sms" class="btn primary">发送</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
