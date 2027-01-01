@@ -4,10 +4,10 @@
 
 **Your SIM cards at home. Your phone anywhere.**
 
-Turn a home NAS and one or more USB 4G modems into a self-hosted **multi-SIM VoLTE phone & SMS gateway**.
-Make browser-based calls, chat over two-way SMS, copy verification codes in one click, and forward alerts to Synology Chat or Telegram — no kernel serial/audio drivers required.
+Turn your **Synology NAS (DSM 7)**, Docker, or Linux host and **DJI 1st-gen 4G USB modules (Quectel EG25-G / QDC507, `2ca3:4006`)** into a self-hosted **multi-SIM VoLTE web phone & SMS gateway**.
+Make browser-based remote calls, chat over two-way SMS, copy OTP verification codes in one click, and forward alerts to Synology Chat or Telegram via driverless `libusb`/`pyusb` — no kernel serial/audio drivers required.
 
-[![Release](https://img.shields.io/github/v/release/dyucode/nas-sms-gateway?style=flat-square&color=2563eb)](https://github.com/dyucode/nas-sms-gateway/releases/latest)
+[![Release](https://img.shields.io/github/v/release/dyucode/dji-4g-remote-phone?style=flat-square&color=2563eb)](https://github.com/dyucode/dji-4g-remote-phone/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-64748b?style=flat-square)](./LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![Docker Compose](https://img.shields.io/badge/docker-compose-2496ed?style=flat-square&logo=docker&logoColor=white)](./docker-compose.phone.yml)
@@ -19,6 +19,7 @@ Make browser-based calls, chat over two-way SMS, copy verification codes in one 
 <img src="./docs/assets/hero-banner.jpg" alt="NAS Remote Phone — home NAS with dual USB 4G LTE modems connected to laptop and smartphone" width="100%" />
 
 <p><sub>Tested on Synology DS218+ (DSM 7.2) with the DJI first-generation 4G USB module (Quectel EG25-G based, <code>2ca3:4006</code>).</sub></p>
+<p><sub><b>中文简介：</b>支持大疆一代 4G 模块（DJI 4G / 移远 EG25-G / 百望 QDC507，<code>2ca3:4006</code>）免驱直连群晖 NAS（DSM 7）或 Docker 主机，单容器实现多卡多待远程 VoLTE 通话、双向短信、验证码自动识别与 Telegram / Synology Chat 转发。</sub></p>
 
 </div>
 
@@ -97,7 +98,10 @@ Make browser-based calls, chat over two-way SMS, copy verification codes in one 
 
 ### Option 2 — NAS Remote Phone (Recommended)
 
-1. Copy this repository to your NAS (for example `/volume1/docker/nas-remote-phone`).
+1. Clone this repository to your NAS (for example `/volume1/docker/dji-4g-remote-phone`):
+   ```bash
+   git clone https://github.com/dyucode/dji-4g-remote-phone.git
+   ```
 2. *(Optional)* Add notification secrets into `./secrets/` (`chmod 600`):
    - `secrets/chat_webhook_url.txt`: Synology Chat incoming webhook URL (one line).
    - `secrets/telegram.txt`: line 1 = bot token from `@BotFather`, line 2 = your chat ID.
