@@ -8,4 +8,4 @@ Two deployment modes share the same pure-userspace libusb engine:
   cross-platform Web App (PWA), local Root CA HTTPS, and random login tokens.
 """
 
-__version__ = "1.0.0"
+__version__ = "1.2.0"

@@ -46,19 +46,74 @@ class UsbError(Exception):
     pass
 
 
+def usb_port_key(dev) -> str:
+    """Stable physical USB port path (survives resets & reboots on the same port)."""
+    bus = int(getattr(dev, "bus", 0) or 0)
+    ports = getattr(dev, "port_numbers", None)
+    if ports:
+        return f"{bus}-" + ".".join(str(int(p)) for p in ports)
+    addr = int(getattr(dev, "address", 0) or 0)
+    return f"{bus}-{addr}"
+
+
+def list_usb_modems(vid: int, pid: int) -> List[dict]:
+    """Enumerate all matching USB modems sorted by physical ``port_path``."""
+    try:
+        import usb.core
+
+        devs = list(usb.core.find(find_all=True, idVendor=vid, idProduct=pid) or [])
+    except Exception:  # noqa: BLE001 - backend missing or no permission
+        return []
+    out: List[dict] = []
+    for dev in devs:
+        entry = {
+            "vid": f"{vid:04x}",
+            "pid": f"{pid:04x}",
+            "bus": int(getattr(dev, "bus", 0) or 0),
+            "address": int(getattr(dev, "address", 0) or 0),
+            "port_path": usb_port_key(dev),
+        }
+        out.append(entry)
+    out.sort(key=lambda d: d["port_path"])
+    return out
+
+
+class UsbOwnershipError(UsbError):
+    """Raised when a USB interface is owned by a kernel driver or another process."""
+
+
 class UsbTransport:
-    def __init__(self, vid: int, pid: int, iface: int, write_timeout_ms: int = 3000):
+    def __init__(
+        self,
+        vid: int,
+        pid: int,
+        iface: int,
+        write_timeout_ms: int = 3000,
+        port_path: Optional[str] = None,
+    ):
         import usb.core
         import usb.util
 
         self._usb_core = usb.core
         self._usb_util = usb.util
         self._write_timeout_ms = write_timeout_ms
+        self.port_path = port_path or ""
         try:
-            dev = usb.core.find(idVendor=vid, idProduct=pid)
+            if port_path:
+                dev = None
+                for cand in (usb.core.find(find_all=True, idVendor=vid, idProduct=pid) or []):
+                    if usb_port_key(cand) == port_path:
+                        dev = cand
+                        break
+            else:
+                dev = usb.core.find(idVendor=vid, idProduct=pid)
             if dev is None:
-                raise UsbError(f"USB device {vid:04x}:{pid:04x} not found")
+                where = f" at {port_path}" if port_path else ""
+                raise UsbError(f"USB device {vid:04x}:{pid:04x}{where} not found")
+            self.port_path = usb_port_key(dev)
             cfg = dev.get_active_configuration()
+        except UsbError:
+            raise
         except (ValueError, usb.core.USBError) as e:  # NoBackendError is a ValueError
             raise UsbError(f"cannot open USB device {vid:04x}:{pid:04x}: {type(e).__name__}") from e
         self._dev = dev
@@ -85,13 +140,13 @@ class UsbTransport:
         # refuse instead of fighting over it.
         try:
             if dev.is_kernel_driver_active(iface):
-                raise UsbError(f"interface {iface} is owned by a kernel driver; refusing to detach it")
+                raise UsbOwnershipError(f"interface {iface} is owned by a kernel driver; refusing to detach it")
         except NotImplementedError:
             pass
         try:
             usb.util.claim_interface(dev, iface)
         except usb.core.USBError as e:
-            raise UsbError(f"cannot claim interface {iface}: {e}") from e
+            raise UsbOwnershipError(f"cannot claim interface {iface}: {e}") from e
         self._claimed = True
         log.info(
             "claimed interface %d (IN 0x%02x, OUT 0x%02x)",
@@ -136,6 +191,37 @@ class UsbTransport:
             self._usb_util.dispose_resources(self._dev)
         except Exception:  # noqa: BLE001
             pass
+
+    @staticmethod
+    def reset_device(vid: int, pid: int, port_path: Optional[str] = None) -> bool:
+        """Attempt a best-effort USB soft-reset on the specific modem device."""
+        try:
+            import usb.core
+            import usb.util
+
+            if port_path:
+                dev = None
+                for cand in (usb.core.find(find_all=True, idVendor=vid, idProduct=pid) or []):
+                    if usb_port_key(cand) == port_path:
+                        dev = cand
+                        break
+            else:
+                dev = usb.core.find(idVendor=vid, idProduct=pid)
+            if dev is None:
+                return False
+            try:
+                dev.reset()
+                where = f" ({port_path})" if port_path else ""
+                log.warning("performed USB soft-reset on %04x:%04x%s", vid, pid, where)
+                return True
+            finally:
+                try:
+                    usb.util.dispose_resources(dev)
+                except Exception:  # noqa: BLE001
+                    pass
+        except Exception as e:  # noqa: BLE001
+            log.warning("USB soft-reset failed on %04x:%04x: %s", vid, pid, e)
+            return False
 
 
 class AtError(Exception):
@@ -348,10 +434,18 @@ class UsbPcmStream:
     bounded write timeout suited for real-time voice.
     """
 
-    def __init__(self, vid: int, pid: int, iface: int = 1, transport_factory=None):
+    def __init__(
+        self,
+        vid: int,
+        pid: int,
+        iface: int = 1,
+        transport_factory=None,
+        port_path: Optional[str] = None,
+    ):
         self._vid = vid
         self._pid = pid
         self._iface = iface
+        self._port_path = port_path
         self._factory = transport_factory
         self._transport: Optional[Transport] = None
         self._carry = b""
@@ -362,7 +456,13 @@ class UsbPcmStream:
             if self._factory is not None:
                 self._transport = self._factory()
             else:
-                self._transport = UsbTransport(self._vid, self._pid, self._iface, write_timeout_ms=300)
+                self._transport = UsbTransport(
+                    self._vid,
+                    self._pid,
+                    self._iface,
+                    write_timeout_ms=300,
+                    port_path=self._port_path,
+                )
 
     def read_pcm(self, timeout_ms: int = 40) -> bytes:
         if self._transport is None:

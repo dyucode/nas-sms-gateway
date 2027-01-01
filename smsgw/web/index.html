@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>NAS Remote Phone</title>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Remote Phone · 4G Voice &amp; SMS Assistant</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
@@ -13,153 +15,648 @@
   <!-- Auth Overlay -->
   <div id="auth-screen" class="auth-screen hidden">
     <div class="auth-card">
-      <div class="auth-icon">📱</div>
-      <h1>NAS Remote Phone</h1>
-      <p class="auth-sub">请输入群晖网关的访问令牌（Token）</p>
+      <div class="auth-lang-row">
+        <select id="auth-lang-select" class="lang-select" data-i18n-aria="topbar.langAria" aria-label="Interface language">
+          <option value="auto">Follow System</option>
+          <option value="en">English</option>
+          <option value="zh-CN">简体中文</option>
+          <option value="zh-TW">繁體中文</option>
+          <option value="ja">日本語</option>
+        </select>
+      </div>
+      <div class="brand-icon lg">
+        <img src="/icon.svg" alt="Remote Phone" />
+      </div>
+      <h1>Remote Phone</h1>
+      <p class="auth-sub" data-i18n="auth.subtitle">Direct LAN/VPN · Enter your random access token</p>
       <form id="login-form">
-        <input id="token-input" type="password" placeholder="Access Token" autocomplete="current-password" required />
-        <button type="submit" class="btn primary full">登录连接</button>
+        <input id="token-input" type="password" data-i18n-placeholder="auth.tokenPlaceholder" placeholder="Access Token" autocomplete="current-password" required />
+        <button type="submit" class="btn primary full lg" data-i18n="auth.loginBtn">Sign In</button>
       </form>
       <div id="auth-error" class="error-text"></div>
-      <div id="ca-hint" class="hidden" style="margin-top:14px;font-size:12px;color:#94a3b8;">
-        浏览器提示 Not secure？<a href="/ca.crt" style="color:#60a5fa;">下载本地信任证书 (ca.crt)</a>
+      <div id="ca-hint" class="ca-hint hidden">
+        <span data-i18n="auth.caHintPrefix">Browser shows "Not secure"? </span><a href="/ca.crt" data-i18n="auth.caHintLink">Download Local Root CA (ca.crt)</a>
       </div>
     </div>
   </div>
 
-  <!-- Main App -->
-  <div id="app" class="app hidden">
-    <header class="topbar">
-      <div class="brand">
-        <span id="modem-dot" class="dot offline"></span>
-        <span class="brand-title">Remote Phone</span>
-        <span id="sim-badge" class="badge sim hidden">SIMULATOR</span>
-      </div>
-      <div class="status-pills">
-        <span id="net-pill" class="pill">--</span>
-        <span id="volte-pill" class="pill volte hidden">VoLTE</span>
-        <span id="sig-pill" class="pill">--</span>
-        <button id="btn-sim-call" class="btn ghost sm hidden" title="触发模拟来电">模拟来电</button>
-        <button id="btn-sim-sms" class="btn ghost sm hidden" title="触发模拟来信">模拟来信</button>
-        <button id="btn-logout" class="btn ghost sm">退出</button>
-      </div>
-    </header>
-
-    <!-- Incoming Call Banner -->
-    <div id="incoming-banner" class="incoming-banner hidden">
-      <div class="incoming-info">
-        <span class="pulse-ring">📞</span>
-        <div>
-          <div class="incoming-label">来电</div>
-          <div id="incoming-peer" class="incoming-peer">--</div>
+  <!-- App Shell -->
+  <div id="app" class="shell hidden">
+    <!-- Sidebar (Desktop) / Bottom Nav (Mobile) -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">
+          <img src="/icon.svg" alt="Remote Phone" />
+        </div>
+        <div class="brand-meta">
+          <div class="brand-name">Remote Phone</div>
+          <div class="brand-sub" data-i18n="app.brandSub">4G Voice &amp; SMS Assistant</div>
         </div>
       </div>
-      <div class="incoming-actions">
-        <button id="btn-answer" class="btn accept">接听</button>
-        <button id="btn-decline" class="btn danger">挂断</button>
+
+      <nav class="sidebar-nav" id="main-nav">
+        <button class="nav-item active" data-view="overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+          <span data-i18n="nav.overview">Overview</span>
+        </button>
+        <button class="nav-item" data-view="comms">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span data-i18n="nav.comms">Comms</span>
+        </button>
+        <button class="nav-item" data-view="diagnostics">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01M1.42 9a16 16 0 0 1 21.16 0"/></svg>
+          <span data-i18n="nav.diagnostics">Diagnostics</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span data-i18n="nav.settings">Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="modem-switcher" class="modem-switcher hidden"></div>
+        <div class="sidebar-footer-caption" data-i18n="sidebar.caption">Direct link · Secure session</div>
+        <div class="mini-status-card">
+          <div class="mini-status-row">
+            <span id="mini-dot" class="dot offline"></span>
+            <strong id="mini-operator" data-i18n="sidebar.connecting">Connecting...</strong>
+          </div>
+          <div id="mini-sub" class="mini-status-sub" data-i18n="sidebar.waitingModem">Waiting for modem status</div>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar-track"><div id="mini-bar-fill" class="mini-bar-fill" style="width:0%"></div></div>
+          </div>
+          <div class="mini-bar-labels">
+            <span data-i18n="sidebar.signalStrength">Signal Strength</span>
+            <strong id="mini-dbm">-- dBm</strong>
+          </div>
+        </div>
       </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-titles">
+          <h1 id="page-title" data-i18n="view.overview.title">Overview</h1>
+          <div id="page-subtitle" class="page-subtitle" data-i18n="view.overview.subtitleSync">Syncing modem &amp; network status...</div>
+        </div>
+        <div class="topbar-actions">
+          <button id="debug-badge" type="button" class="pill amber debug-badge hidden" data-i18n="topbar.debugBadge" data-i18n-title="topbar.debugBadgeTitle" title="Jump to Diagnostics DEBUG toolbox">DEBUG Mode</button>
+          <div id="top-status-pill" class="status-pill offline">
+            <span class="dot offline" id="modem-dot"></span>
+            <span id="top-status-text" data-i18n="topbar.modemOffline">Modem Offline</span>
+          </div>
+          <select id="topbar-lang-select" class="lang-select" data-i18n-aria="topbar.langAria" aria-label="Interface language">
+            <option value="auto">Follow System</option>
+            <option value="en">English</option>
+            <option value="zh-CN">简体中文</option>
+            <option value="zh-TW">繁體中文</option>
+            <option value="ja">日本語</option>
+          </select>
+          <button id="btn-refresh" class="icon-circle" data-i18n-title="topbar.refreshTitle" data-i18n-aria="topbar.refreshAria" title="Refresh status" aria-label="Refresh">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+          </button>
+          <button id="btn-theme" class="icon-circle" data-i18n-title="topbar.themeTitle" data-i18n-aria="topbar.themeAria" title="Toggle light/dark theme" aria-label="Toggle theme">
+            <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg id="theme-icon-moon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Incoming Call Floating Banner -->
+      <div id="incoming-banner" class="incoming-banner hidden">
+        <div class="incoming-info">
+          <div class="pulse-circle">📞</div>
+          <div>
+            <div class="incoming-label" data-i18n="incoming.label">Incoming Call</div>
+            <div id="incoming-peer" class="incoming-peer">--</div>
+            <div id="incoming-number" class="incoming-number"></div>
+          </div>
+        </div>
+        <div class="incoming-actions">
+          <button id="btn-answer" class="btn green" data-i18n="incoming.answer">Answer</button>
+          <button id="btn-decline" class="btn red" data-i18n="incoming.decline">Decline</button>
+        </div>
+      </div>
+
+      <!-- VIEW: OVERVIEW -->
+      <main id="view-overview" class="view">
+        <section id="multi-sim-strip" class="multi-sim-strip hidden"></section>
+        <div class="grid-hero">
+          <!-- Hero Network Card -->
+          <section class="card hero-card">
+            <div class="hero-top">
+              <div class="hero-left">
+                <div class="hero-icon-box">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01M1.42 9a16 16 0 0 1 21.16 0"/></svg>
+                </div>
+                <div>
+                  <div class="hero-pills">
+                    <span id="hero-rat-pill" class="pill green">--</span>
+                    <span id="hero-volte-pill" class="pill blue hidden" data-i18n="hero.volteReady">VoLTE Ready</span>
+                  </div>
+                  <h2 id="hero-headline" class="hero-headline" data-i18n="hero.waiting">Waiting for modem</h2>
+                  <p id="hero-desc" class="hero-desc">--</p>
+                </div>
+              </div>
+              <div class="signal-bars" id="hero-signal-bars" data-i18n-aria="hero.signalAria" aria-label="Signal strength">
+                <span class="bar b1"></span>
+                <span class="bar b2"></span>
+                <span class="bar b3"></span>
+                <span class="bar b4"></span>
+              </div>
+            </div>
+
+            <div class="hero-metrics">
+              <div class="metric">
+                <div class="metric-label" data-i18n="hero.metricRsrp">Signal Strength (RSRP)</div>
+                <div class="metric-value"><strong id="metric-rsrp">--</strong> <span class="unit">dBm</span></div>
+              </div>
+              <div class="metric">
+                <div class="metric-label" data-i18n="hero.metricBand">Band &amp; Channel</div>
+                <div class="metric-value"><strong id="metric-band">--</strong></div>
+              </div>
+              <div class="metric">
+                <div class="metric-label" data-i18n="hero.metricMode">Voice &amp; Registration</div>
+                <div class="metric-value"><strong id="metric-mode">--</strong></div>
+              </div>
+            </div>
+
+            <div class="hero-actions">
+              <button class="btn primary" data-goto="comms" data-i18n="hero.btnComms">Open Comms</button>
+              <button class="btn soft" data-goto="diagnostics" data-i18n="hero.btnDiag">Network &amp; Diagnostics</button>
+            </div>
+          </section>
+
+          <!-- Latest OTP Card -->
+          <section class="card otp-card">
+            <div class="card-head-row">
+              <h3 data-i18n="otp.title">Latest Code</h3>
+              <span id="otp-badge" class="pill neutral" data-i18n="otp.noneBadge">No Code</span>
+            </div>
+            <div class="otp-body">
+              <div id="otp-code-display" class="otp-slots">
+                <span>—</span><span>—</span><span>—</span><span>—</span><span>—</span><span>—</span>
+              </div>
+              <div id="otp-source" class="otp-source" data-i18n="otp.emptySource">Verification codes from incoming SMS will appear here</div>
+              <div id="otp-preview" class="otp-preview-box" data-i18n="otp.emptyPreview">Auto-extracts OTP codes across multiple languages with one-click copy</div>
+            </div>
+            <button id="btn-copy-otp" class="btn primary full" disabled data-i18n="otp.copyBtn">Copy Code</button>
+          </section>
+        </div>
+
+        <div class="grid-mid">
+          <!-- Storage & Forwarding Card -->
+          <section class="card">
+            <div class="card-head-row">
+              <h3 data-i18n="storage.title">Modem SMS Storage</h3>
+              <div class="channel-dots">
+                <span id="pill-chat" class="pill neutral">Chat --</span>
+                <span id="pill-tg" class="pill neutral">TG --</span>
+              </div>
+            </div>
+            <div class="donut-row">
+              <div>
+                <div class="big-stat"><strong id="storage-free-num">--</strong> <span data-i18n="storage.remaining">slots free</span></div>
+                <div id="storage-detail" class="muted-sm">ME --/-- · SM --/--</div>
+                <div class="storage-tags">
+                  <span id="storage-health-pill" class="pill green" data-i18n="storage.sufficient">Healthy</span>
+                  <span id="storage-auto-tip" class="muted-xs" data-i18n="storage.autoTip">Auto-cleans delivered SMS</span>
+                </div>
+              </div>
+              <div class="donut-wrap">
+                <svg viewBox="0 0 100 100" class="donut-svg">
+                  <circle cx="50" cy="50" r="40" class="donut-track"/>
+                  <circle cx="50" cy="50" r="40" class="donut-arc" id="storage-arc" stroke-dasharray="251.2" stroke-dashoffset="251.2"/>
+                </svg>
+                <div class="donut-center">
+                  <strong id="storage-pct">0%</strong>
+                  <span data-i18n="storage.used">Used</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Today Activity Card -->
+          <section class="card">
+            <div class="card-head-row">
+              <h3 data-i18n="stats.title">Today's Activity</h3>
+              <button class="link-btn" data-goto="comms" data-i18n="stats.viewHistory">View Logs →</button>
+            </div>
+            <div class="activity-list">
+              <div class="activity-item">
+                <div class="act-icon blue">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                </div>
+                <div class="act-text">
+                  <div><strong id="stat-sms-today">0</strong> <span class="unit" data-i18n="stats.unitMsg">SMS</span></div>
+                  <div class="muted-xs" id="stat-sms-breakdown">In 0 · Out 0</div>
+                </div>
+              </div>
+              <div class="activity-item">
+                <div class="act-icon green">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                </div>
+                <div class="act-text">
+                  <div><strong id="stat-calls-today">0</strong> <span class="unit" data-i18n="stats.unitCall">calls</span></div>
+                  <div class="muted-xs" id="stat-total-meta">Total 0 SMS · 0 calls</div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="grid-bottom">
+          <!-- 24h Signal Chart Card -->
+          <section class="card chart-card">
+            <div class="card-head-row">
+              <div>
+                <div class="muted-xs" data-i18n="chart.eyebrow">Signal Stability</div>
+                <h3 data-i18n="chart.title">24-Hour Signal Trend</h3>
+              </div>
+              <div class="chart-legend">
+                <span class="leg-item"><i class="leg-line"></i><span data-i18n="chart.mean">Avg</span> <strong id="chart-mean">-- dBm</strong></span>
+                <span class="leg-item"><i class="leg-dash"></i><span data-i18n="chart.weakLine">Weak line -100 dBm</span></span>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <div class="chart-pill-row">
+                <span id="chart-curr-pill" class="pill soft-blue">Current -- dBm</span>
+              </div>
+              <svg id="signal-chart-svg" viewBox="0 0 600 180" preserveAspectRatio="none" class="signal-svg"></svg>
+              <div id="chart-empty" class="empty-inline hidden" data-i18n="chart.empty">No 24-hour signal samples yet</div>
+            </div>
+          </section>
+
+          <!-- Device Checklist Card -->
+          <section class="card">
+            <div class="card-head-row">
+              <h3 data-i18n="checklist.title">Device Status</h3>
+              <span id="checklist-badge" class="pill neutral" data-i18n="checklist.checking">Checking</span>
+            </div>
+            <div id="health-checklist" class="checklist"></div>
+          </section>
+        </div>
+      </main>
+
+      <!-- VIEW: COMMS (PHONE + SMS) -->
+      <main id="view-comms" class="view hidden">
+        <div class="sub-tabs">
+          <button class="sub-tab active" data-subtab="phone" data-i18n="comms.tabPhone">📞 Phone &amp; Call Log</button>
+          <button class="sub-tab" data-subtab="sms" data-i18n="comms.tabSms">💬 Two-Way SMS</button>
+        </div>
+
+        <!-- Phone Pane -->
+        <div id="pane-phone" class="phone-layout">
+          <section class="card dialer-card">
+            <!-- Idle Dialer -->
+            <div id="dialer-idle">
+              <div id="dial-modem-row" class="line-select-row hidden">
+                <span class="muted-xs" data-i18n="sim.sendVia">SIM</span>
+                <select id="dial-modem-select" class="lang-select pref-select"></select>
+              </div>
+              <div class="number-display">
+                <input id="dial-input" type="tel" data-i18n-placeholder="phone.dialPlaceholder" placeholder="Enter number (keyboard supported)" autocomplete="off" />
+                <button id="btn-backspace" class="icon-btn" data-i18n-title="phone.backspaceTitle" title="Backspace">⌫</button>
+              </div>
+              <div id="dial-contact-hint" class="dial-contact-hint"></div>
+              <div class="keypad" id="main-keypad">
+                <button data-key="1"><strong>1</strong><span>&nbsp;</span></button>
+                <button data-key="2"><strong>2</strong><span>ABC</span></button>
+                <button data-key="3"><strong>3</strong><span>DEF</span></button>
+                <button data-key="4"><strong>4</strong><span>GHI</span></button>
+                <button data-key="5"><strong>5</strong><span>JKL</span></button>
+                <button data-key="6"><strong>6</strong><span>MNO</span></button>
+                <button data-key="7"><strong>7</strong><span>PQRS</span></button>
+                <button data-key="8"><strong>8</strong><span>TUV</span></button>
+                <button data-key="9"><strong>9</strong><span>WXYZ</span></button>
+                <button data-key="*"><strong>*</strong><span>&nbsp;</span></button>
+                <button data-key="0"><strong>0</strong><span>+</span></button>
+                <button data-key="#"><strong>#</strong><span>&nbsp;</span></button>
+              </div>
+              <div class="dial-actions">
+                <button id="btn-plus" class="btn soft sm" data-i18n="phone.plusBtn">+ Sign</button>
+                <button id="btn-call" class="btn green call-btn" data-i18n="phone.callBtn">Call</button>
+                <button id="btn-dial-sms" class="btn soft sm" data-i18n="phone.smsBtn">SMS</button>
+              </div>
+            </div>
+
+            <!-- Active Call HUD -->
+            <div id="dialer-active" class="active-call hidden">
+              <div class="call-status-label" id="active-state-label">Dialing...</div>
+              <div class="call-peer-big" id="active-peer">--</div>
+              <div class="call-peer-sub" id="active-peer-number"></div>
+              <div class="call-timer" id="active-timer">00:00</div>
+              <div class="audio-hint" id="audio-status" data-i18n="phone.audioConnecting">Connecting audio...</div>
+
+              <!-- Live Audio Level Meters -->
+              <div class="meter-box">
+                <div class="meter-row">
+                  <span data-i18n="phone.mic">Mic</span>
+                  <div class="meter-track"><div id="meter-mic" class="meter-fill mic"></div></div>
+                </div>
+                <div class="meter-row">
+                  <span data-i18n="phone.speaker">Spk</span>
+                  <div class="meter-track"><div id="meter-spk" class="meter-fill spk"></div></div>
+                </div>
+              </div>
+
+              <!-- Gain Sliders -->
+              <div class="gain-box">
+                <label>
+                  <span><span data-i18n="phone.micGain">Mic Gain</span> <strong id="call-mic-gain-val">100%</strong></span>
+                  <input id="call-mic-gain" type="range" min="50" max="200" step="5" value="100" />
+                </label>
+                <label>
+                  <span><span data-i18n="phone.spkGain">Speaker Gain</span> <strong id="call-spk-gain-val">100%</strong></span>
+                  <input id="call-spk-gain" type="range" min="50" max="200" step="5" value="100" />
+                </label>
+              </div>
+
+              <div id="incall-dtmf" class="keypad compact hidden">
+                <button data-dtmf="1">1</button><button data-dtmf="2">2</button><button data-dtmf="3">3</button>
+                <button data-dtmf="4">4</button><button data-dtmf="5">5</button><button data-dtmf="6">6</button>
+                <button data-dtmf="7">7</button><button data-dtmf="8">8</button><button data-dtmf="9">9</button>
+                <button data-dtmf="*">*</button><button data-dtmf="0">0</button><button data-dtmf="#">#</button>
+              </div>
+
+              <div class="call-controls">
+                <button id="btn-join-audio" class="btn green hidden" data-i18n="phone.joinAudio">Join Audio</button>
+                <button id="btn-mute" class="btn soft" data-i18n="phone.mute">Mute</button>
+                <button id="btn-toggle-dtmf" class="btn soft" data-i18n="phone.keypad">Keypad</button>
+                <button id="btn-hangup" class="btn red" data-i18n="phone.hangup">Hang Up</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="card list-card">
+            <div class="card-head-row">
+              <h3 data-i18n="phone.recentCalls">Recent Calls</h3>
+              <button id="btn-refresh-calls" class="btn soft sm" data-i18n="common.refresh">Refresh</button>
+            </div>
+            <div id="call-list" class="list-body">
+              <div class="empty" data-i18n="phone.noCalls">No call history yet</div>
+            </div>
+          </section>
+        </div>
+
+        <!-- SMS Pane -->
+        <div id="pane-sms" class="messages-layout hidden">
+          <aside class="card threads-card">
+            <div class="card-head-row">
+              <h3 data-i18n="sms.threadsTitle">Conversations</h3>
+              <button id="btn-new-sms" class="btn primary sm" data-i18n="sms.newBtn">New</button>
+            </div>
+            <div class="search-wrap">
+              <input id="sms-search-input" type="search" data-i18n-placeholder="sms.searchPlaceholder" placeholder="Search number or message..." />
+            </div>
+            <div id="thread-list" class="list-body">
+              <div class="empty" data-i18n="sms.noThreads">No messages yet</div>
+            </div>
+          </aside>
+
+          <section class="card chat-card">
+            <div class="card-head-row chat-head">
+              <input id="sms-peer-input" type="tel" class="peer-input" data-i18n-placeholder="sms.peerPlaceholder" placeholder="Recipient number (e.g. +14155550199)" />
+              <div class="chat-head-actions">
+                <button id="btn-save-peer-contact" class="btn soft sm" data-i18n="sms.saveContactBtn" data-i18n-title="sms.saveContactTitle" title="Save contact alias for this number">Save</button>
+                <button id="btn-call-peer" class="btn green sm" data-i18n="sms.callBtn">Call</button>
+              </div>
+            </div>
+            <div id="message-list" class="chat-body">
+              <div class="empty" data-i18n="sms.emptyChat">Select a conversation or enter a number to send SMS</div>
+            </div>
+            <form id="sms-form" class="sms-composer">
+              <textarea id="sms-text" rows="2" data-i18n-placeholder="sms.textPlaceholder" placeholder="Type message (supports GSM-7 &amp; Unicode multipart)..."></textarea>
+              <div class="composer-bar">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <select id="sms-modem-select" class="lang-select pref-select hidden" style="height:28px;font-size:12px;"></select>
+                  <span id="sms-counter" class="muted-xs" data-i18n="sms.counterDefault">GSM-7 · 0/160 (1 part)</span>
+                </div>
+                <button type="submit" id="btn-send-sms" class="btn primary sm" data-i18n="sms.sendBtn">Send SMS</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </main>
+
+      <!-- VIEW: DIAGNOSTICS -->
+      <main id="view-diagnostics" class="view hidden">
+        <div class="grid-two">
+          <section class="card">
+            <div class="card-head-row">
+              <h3 data-i18n="diag.healthTitle">RF &amp; Runtime Health</h3>
+              <button id="btn-reconnect-usb" class="btn primary sm" data-i18n="diag.reconnectBtn">Reconnect USB</button>
+            </div>
+            <div id="diag-grid" class="kv-grid"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head-row">
+              <h3 data-i18n="diag.signalTitle">24-Hour Signal Details</h3>
+              <span class="pill soft-blue" id="diag-points-count">0 samples</span>
+            </div>
+            <div class="muted-sm diag-note" data-i18n="diag.signalNote">Automatically samples RSRP / RSSI every 5 minutes to spot weak signal or USB drops early.</div>
+            <div class="kv-grid" id="diag-rf-summary"></div>
+          </section>
+        </div>
+
+        <section class="card debug-off-banner" id="debug-off-banner">
+          <div class="card-head-row" style="margin-bottom:0;">
+            <div>
+              <h3 data-i18n="diag.debugTitle">Backend Debug Toolbox (DEBUG)</h3>
+              <div class="muted-xs" style="margin-top:4px;" data-i18n="diag.debugOffDesc">Currently disabled. Enable DEBUG mode in Settings to run read-only AT queries, scan USB interfaces, trigger polls, or export snapshots.</div>
+            </div>
+            <button id="btn-goto-debug-setting" type="button" class="btn soft sm" data-i18n="diag.gotoDebugSettings">Open Settings</button>
+          </div>
+        </section>
+
+        <section class="card debug-card hidden" id="debug-toolbox">
+          <div class="card-head-row">
+            <h3 data-i18n="diag.debugTitle">Backend Debug Toolbox (DEBUG)</h3>
+            <button id="btn-debug-disable" type="button" class="btn soft sm" data-i18n="diag.disableDebug">Disable DEBUG</button>
+          </div>
+
+          <div class="debug-section">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+              <span class="muted-xs" data-i18n="diag.atHint">Read-only AT console (strict allow-list; dialing, SMS sending, deleting &amp; NV writes blocked)</span>
+              <span class="pill amber" data-i18n="diag.readonlyBadge">Read-Only Safe Mode</span>
+            </div>
+            <div class="chip-row" id="debug-at-chips">
+              <button type="button" class="chip" data-at="ATI">ATI</button>
+              <button type="button" class="chip" data-at="AT+CSQ">AT+CSQ</button>
+              <button type="button" class="chip" data-at="AT+COPS?">AT+COPS?</button>
+              <button type="button" class="chip" data-at="AT+CEREG?">AT+CEREG?</button>
+              <button type="button" class="chip" data-at='AT+QCFG="ims"'>AT+QCFG="ims"</button>
+              <button type="button" class="chip" data-at='AT+QENG="servingcell"'>AT+QENG="servingcell"</button>
+              <button type="button" class="chip" data-at="AT+CLCC">AT+CLCC</button>
+              <button type="button" class="chip" data-at="AT+CPMS?">AT+CPMS?</button>
+            </div>
+            <form id="debug-at-form" class="debug-at-row">
+              <input id="debug-at-input" type="text" data-i18n-placeholder="diag.atPlaceholder" placeholder="Enter allow-listed read-only AT command, e.g. AT+CSQ" autocomplete="off" />
+              <button type="submit" id="btn-debug-at-send" class="btn primary sm" data-i18n="common.send">Send</button>
+            </form>
+            <pre id="debug-at-output" class="log-viewer debug-output" data-i18n="diag.atIdle">Click a preset chip or enter a read-only AT command...</pre>
+          </div>
+
+          <div class="debug-section">
+            <div class="muted-xs" style="margin-bottom:8px;" data-i18n="diag.quickActions">Background Diagnostic Actions</div>
+            <div class="debug-actions-row">
+              <button type="button" class="btn soft sm" id="btn-debug-usb" data-i18n="diag.actUsb">Scan USB Interfaces</button>
+              <button type="button" class="btn soft sm" data-debug-action="scan_modems" data-i18n="sim.scanBtn">Scan Modems</button>
+              <button type="button" class="btn soft sm" data-debug-action="poll_network" data-i18n="diag.actPollNet">Refresh Network/RF</button>
+              <button type="button" class="btn soft sm" data-debug-action="poll_sms" data-i18n="diag.actPollSms">Scan SMS Now</button>
+              <button type="button" class="btn soft sm" data-debug-action="test_notify" data-i18n="diag.actTestNotify">Send Test Notice</button>
+              <button type="button" class="btn soft sm" data-debug-action="flush_outbox" data-i18n="diag.actFlushOutbox">Flush Outbox</button>
+              <button type="button" class="btn primary sm" id="btn-debug-snapshot" data-i18n="diag.actSnapshot">Export Snapshot (JSON)</button>
+            </div>
+            <pre id="debug-action-output" class="log-viewer debug-output hidden"></pre>
+          </div>
+        </section>
+
+        <section class="card log-card">
+          <div class="card-head-row" style="flex-wrap:wrap;">
+            <h3 data-i18n="diag.logsTitle">Gateway Live Logs (last 120 entries)</h3>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div class="chip-row" id="log-level-chips" style="margin-bottom:0;">
+                <button type="button" class="chip active" data-level="ALL">ALL</button>
+                <button type="button" class="chip" data-level="DEBUG">DEBUG</button>
+                <button type="button" class="chip" data-level="INFO">INFO</button>
+                <button type="button" class="chip" data-level="WARNING">WARNING</button>
+                <button type="button" class="chip" data-level="ERROR">ERROR</button>
+              </div>
+              <button id="btn-clear-logs" type="button" class="btn soft sm hidden" data-i18n="diag.clearLogs">Clear Logs</button>
+              <button id="btn-refresh-logs" type="button" class="btn soft sm" data-i18n="diag.refreshLogs">Refresh Logs</button>
+            </div>
+          </div>
+          <pre id="log-viewer" class="log-viewer" data-i18n="diag.logsLoading">Loading...</pre>
+        </section>
+      </main>
+
+      <!-- VIEW: SETTINGS -->
+      <main id="view-settings" class="view hidden">
+        <div class="grid-two">
+          <!-- Contacts Management -->
+          <section class="card">
+            <div class="card-head-row">
+              <h3 data-i18n="settings.contactsTitle">Contacts</h3>
+              <span class="pill neutral" id="contacts-count">0 saved</span>
+            </div>
+            <form id="contact-form" class="contact-form">
+              <input id="contact-peer" type="tel" data-i18n-placeholder="settings.contactPeerPlaceholder" placeholder="Number (e.g. +14155550199)" required />
+              <input id="contact-name" type="text" data-i18n-placeholder="settings.contactNamePlaceholder" placeholder="Alias (e.g. Bank / Backup Phone)" required />
+              <input id="contact-note" type="text" data-i18n-placeholder="settings.contactNotePlaceholder" placeholder="Note (optional)" />
+              <button type="submit" class="btn primary sm" data-i18n="common.save">Save</button>
+            </form>
+            <div id="contacts-list" class="list-body contacts-body">
+              <div class="empty" data-i18n="settings.noContacts">No saved contacts</div>
+            </div>
+          </section>
+
+          <div class="stack-col">
+            <!-- SIM & Modem Lines -->
+            <section class="card" id="settings-modems-card">
+              <div class="card-head-row">
+                <h3 data-i18n="sim.cardTitle">SIM &amp; Modem Lines</h3>
+                <span class="pill neutral" id="modems-count">1</span>
+              </div>
+              <div id="modems-list" class="modem-settings-list"></div>
+            </section>
+
+            <!-- Language, Audio & Notification Preferences -->
+            <section class="card">
+              <div class="card-head-row"><h3 data-i18n="settings.prefsTitle">Language, Audio &amp; Notifications</h3></div>
+              <div class="pref-list">
+                <div class="pref-row">
+                  <div>
+                    <div class="pref-title" data-i18n="settings.uiLangTitle">Interface Language</div>
+                    <div class="muted-xs" data-i18n="settings.uiLangDesc">Defaults to following your browser/system language</div>
+                  </div>
+                  <select id="pref-lang-select" class="lang-select pref-select" data-i18n-aria="topbar.langAria" aria-label="Interface language">
+                    <option value="auto">Follow System</option>
+                    <option value="en">English</option>
+                    <option value="zh-CN">简体中文</option>
+                    <option value="zh-TW">繁體中文</option>
+                    <option value="ja">日本語</option>
+                  </select>
+                </div>
+                <div class="pref-row">
+                  <div>
+                    <div class="pref-title" data-i18n="settings.notifyLangTitle">Push Alert Language</div>
+                    <div class="muted-xs" data-i18n="settings.notifyLangDesc">Language used for Synology Chat &amp; Telegram gateway alerts</div>
+                  </div>
+                  <select id="pref-notify-lang" class="lang-select pref-select" aria-label="Push alert language">
+                    <option value="auto">Follow System</option>
+                    <option value="en">English</option>
+                    <option value="zh-CN">简体中文</option>
+                    <option value="zh-TW">繁體中文</option>
+                    <option value="ja">日本語</option>
+                  </select>
+                </div>
+                <label class="pref-slider border-top">
+                  <span><span data-i18n="settings.defaultMicGain">Default Mic Gain</span> <strong id="pref-mic-gain-val">100%</strong></span>
+                  <input id="pref-mic-gain" type="range" min="50" max="200" step="5" value="100" />
+                </label>
+                <label class="pref-slider">
+                  <span><span data-i18n="settings.defaultSpkGain">Default Speaker Gain</span> <strong id="pref-spk-gain-val">100%</strong></span>
+                  <input id="pref-spk-gain" type="range" min="50" max="200" step="5" value="100" />
+                </label>
+                <div class="pref-row">
+                  <div>
+                    <div class="pref-title" data-i18n="settings.desktopNotifTitle">Desktop Notifications</div>
+                    <div class="muted-xs" id="notif-status-text">Show call and OTP alerts when this tab is in background</div>
+                  </div>
+                  <button id="btn-enable-notif" class="btn soft sm" data-i18n="settings.notifEnableBtn">Enable</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Developer & Debug Mode -->
+            <section class="card">
+              <div class="card-head-row">
+                <h3 data-i18n="settings.devTitle">Developer &amp; Debug Mode</h3>
+                <span id="debug-setting-pill" class="pill neutral" data-i18n="common.disabled">Disabled</span>
+              </div>
+              <div class="pref-list">
+                <div class="pref-row">
+                  <div>
+                    <div class="pref-title" data-i18n="settings.debugModeTitle">DEBUG Mode</div>
+                    <div class="muted-xs" data-i18n="settings.debugModeDesc">Raises log level to DEBUG and unlocks the read-only AT console, USB scanner, quick actions &amp; snapshot export under Diagnostics.</div>
+                  </div>
+                  <button id="btn-toggle-debug" type="button" class="btn soft sm" data-i18n="settings.debugEnableBtn">Enable DEBUG</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- HTTPS Root CA & Session -->
+            <section class="card">
+              <div class="card-head-row"><h3 data-i18n="settings.securityTitle">HTTPS Security &amp; Session</h3></div>
+              <div class="pref-list">
+                <div class="pref-row">
+                  <div>
+                    <div class="pref-title" data-i18n="settings.caTitle">Local Root CA (ca.crt)</div>
+                    <div class="muted-xs" data-i18n="settings.caDesc">Trust once per device to remove the browser "Not secure" warning</div>
+                  </div>
+                  <a href="/ca.crt" class="btn soft sm" id="btn-download-ca" data-i18n="settings.caDownload">Download</a>
+                </div>
+                <div class="ca-steps muted-xs" data-i18n-html="settings.caStepsHtml">
+                  <strong>Windows:</strong> Double-click → Current User → Trusted Root Certification Authorities.<br/>
+                  <strong>macOS:</strong> Import into Keychain Access → Always Trust.<br/>
+                  <strong>iOS:</strong> Download in Safari → Install Profile → About → Certificate Trust Settings.
+                </div>
+                <div class="pref-row border-top">
+                  <div>
+                    <div class="pref-title" data-i18n="settings.sessionTitle">Current Session</div>
+                    <div class="muted-xs" data-i18n="settings.sessionDesc">Signing out revokes the server cookie and closes active WebSockets</div>
+                  </div>
+                  <button id="btn-logout" class="btn red sm" data-i18n="settings.logoutBtn">Sign Out</button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
     </div>
-
-    <!-- Navigation Tabs -->
-    <nav class="tabs">
-      <button class="tab active" data-tab="phone">电话</button>
-      <button class="tab" data-tab="messages">短信</button>
-    </nav>
-
-    <!-- PHONE VIEW -->
-    <main id="view-phone" class="view phone-layout">
-      <section class="card dialer-card">
-        <!-- Idle Dialer -->
-        <div id="dialer-idle">
-          <div class="number-display">
-            <input id="dial-input" type="tel" placeholder="输入号码（支持 +86 / +1）" autocomplete="off" />
-            <button id="btn-backspace" class="icon-btn" title="退格">⌫</button>
-          </div>
-          <div class="keypad" id="main-keypad">
-            <button data-key="1"><strong>1</strong><span>&nbsp;</span></button>
-            <button data-key="2"><strong>2</strong><span>ABC</span></button>
-            <button data-key="3"><strong>3</strong><span>DEF</span></button>
-            <button data-key="4"><strong>4</strong><span>GHI</span></button>
-            <button data-key="5"><strong>5</strong><span>JKL</span></button>
-            <button data-key="6"><strong>6</strong><span>MNO</span></button>
-            <button data-key="7"><strong>7</strong><span>PQRS</span></button>
-            <button data-key="8"><strong>8</strong><span>TUV</span></button>
-            <button data-key="9"><strong>9</strong><span>WXYZ</span></button>
-            <button data-key="*"><strong>*</strong><span>&nbsp;</span></button>
-            <button data-key="0" data-long="+"><strong>0</strong><span>+</span></button>
-            <button data-key="#"><strong>#</strong><span>&nbsp;</span></button>
-          </div>
-          <div class="dial-actions">
-            <button id="btn-plus" class="btn ghost sm">+ 号</button>
-            <button id="btn-call" class="btn call-btn">📞 拨打</button>
-            <button id="btn-dial-sms" class="btn ghost sm">发短信</button>
-          </div>
-        </div>
-
-        <!-- Active Call HUD -->
-        <div id="dialer-active" class="active-call hidden">
-          <div class="call-status-label" id="active-state-label">正在呼叫...</div>
-          <div class="call-peer-big" id="active-peer">--</div>
-          <div class="call-timer" id="active-timer">00:00</div>
-          <div class="audio-hint" id="audio-status">音频通道连接中...</div>
-
-          <div id="incall-dtmf" class="keypad compact hidden">
-            <button data-dtmf="1">1</button><button data-dtmf="2">2</button><button data-dtmf="3">3</button>
-            <button data-dtmf="4">4</button><button data-dtmf="5">5</button><button data-dtmf="6">6</button>
-            <button data-dtmf="7">7</button><button data-dtmf="8">8</button><button data-dtmf="9">9</button>
-            <button data-dtmf="*">*</button><button data-dtmf="0">0</button><button data-dtmf="#">#</button>
-          </div>
-
-          <div class="call-controls">
-            <button id="btn-mute" class="btn ghost">🎤 静音</button>
-            <button id="btn-toggle-dtmf" class="btn ghost">⌨️ 按键</button>
-            <button id="btn-hangup" class="btn danger">挂断</button>
-          </div>
-        </div>
-      </section>
-
-      <section class="card history-card">
-        <div class="card-header">
-          <h2>最近通话</h2>
-          <button id="btn-refresh-calls" class="btn ghost sm">刷新</button>
-        </div>
-        <div id="call-list" class="list-body">
-          <div class="empty">暂无通话记录</div>
-        </div>
-      </section>
-    </main>
-
-    <!-- MESSAGES VIEW -->
-    <main id="view-messages" class="view messages-layout hidden">
-      <aside class="card threads-card">
-        <div class="card-header">
-          <h2>短信会话</h2>
-          <button id="btn-new-sms" class="btn primary sm">新短信</button>
-        </div>
-        <div id="thread-list" class="list-body">
-          <div class="empty">暂无短信</div>
-        </div>
-      </aside>
-
-      <section class="card chat-card">
-        <div class="card-header">
-          <div class="chat-peer-wrap">
-            <input id="sms-peer-input" type="tel" class="peer-input" placeholder="收件人号码（例如 +86138...）" />
-          </div>
-          <button id="btn-call-peer" class="btn ghost sm" title="直接拨打该号码">📞 拨打</button>
-        </div>
-        <div id="message-list" class="chat-body">
-          <div class="empty">选择左侧会话或输入号码发送短信</div>
-        </div>
-        <form id="sms-form" class="sms-composer">
-          <textarea id="sms-text" rows="2" placeholder="输入短信内容..."></textarea>
-          <div class="composer-bar">
-            <span id="sms-counter" class="muted">GSM-7 · 0/160 (1 条)</span>
-            <button type="submit" id="btn-send-sms" class="btn primary">发送</button>
-          </div>
-        </form>
-      </section>
-    </main>
   </div>
 
   <div id="toast" class="toast hidden"></div>

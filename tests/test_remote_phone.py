@@ -14,8 +14,8 @@ from smsgw.pdu import PduError
 from smsgw.pdu_submit import encode_submit, normalize_phone, segment_info
 from smsgw.store import Store
 from smsgw.usbat import AtChannel
-from smsgw.voice import SimulatedPhoneController
 from smsgw.web_server import COOKIE_NAME, RemotePhoneWebServer, ensure_tls_cert
+from tests.fakes import FakePhoneController
 
 
 # --- 1. AT Guard security tests ---
@@ -189,7 +189,7 @@ def test_remote_phone_web_end_to_end(tmp_path):
         _cert, _key, ca_p = ensure_tls_cert(str(tmp_path / "tls"), extra_ips=["192.0.2.10"])
         store = Store(":memory:")
         srv_box = {}
-        ctrl = SimulatedPhoneController(
+        ctrl = FakePhoneController(
             store,
             on_event=lambda t, d: srv_box["srv"].on_modem_event(t, d),
             on_audio_rx=lambda b: srv_box["srv"].on_modem_audio_rx(b),
@@ -225,22 +225,24 @@ def test_remote_phone_web_end_to_end(tmp_path):
             with pytest.raises(Exception):
                 await client.ws_connect("/ws/events", headers={"Origin": "https://evil.example"})
 
-            # 6. SMS send + simulated incoming SMS
+            # 6. SMS send + incoming SMS (direct via fake controller; /api/sim/incoming removed)
             r = await client.post("/api/sms/send", json={"to": "+14155550199", "text": "测试发短信"})
             assert r.status == 200
-            r = await client.post("/api/sim/incoming", json={"kind": "sms", "peer": "+14155550199", "text": "收到回复"})
-            assert r.status == 200
+            ctrl.trigger_incoming_sms("+14155550199", "收到回复")
             r = await client.get("/api/messages?peer=%2B14155550199")
             msgs = (await r.json())["messages"]
             assert len(msgs) == 2
+
+            # Verify removed simulator endpoint is gone (404)
+            r = await client.post("/api/sim/incoming", json={"kind": "sms", "peer": "+14155550199", "text": "x"})
+            assert r.status == 404
 
             # 7. Incoming call -> answer -> DTMF -> byte-exact audio loopback + single audio owner
             ws_ev = await client.ws_connect("/ws/events")
             init_ev = json.loads(await ws_ev.receive_str())
             assert init_ev["type"] == "status"
 
-            r = await client.post("/api/sim/incoming", json={"kind": "call", "peer": "+8613800138000"})
-            assert r.status == 200
+            ctrl.trigger_incoming_call("+8613800138000")
             r = await client.post("/api/call/answer")
             assert r.status == 200
             assert (await r.json())["call"]["state"] == "active"

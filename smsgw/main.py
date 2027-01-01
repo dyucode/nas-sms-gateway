@@ -56,6 +56,7 @@ class Config:
     heartbeat_url: Optional[str] = None     # dead-man's switch: pinged only while everything works
     heartbeat_interval: float = 300.0
     delete_delivered: bool = False          # free modem storage once every channel confirmed a message
+    notify_lang: str = "zh-CN"              # auto | en | zh-CN | zh-TW | ja
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -86,6 +87,7 @@ class Config:
             heartbeat_url=e.get("HEARTBEAT_URL") or None,
             heartbeat_interval=float(e.get("HEARTBEAT_INTERVAL", "300")),
             delete_delivered=e.get("DELETE_DELIVERED", "0") == "1",
+            notify_lang=e.get("NOTIFY_LANG", cls.notify_lang),
         )
 
 

@@ -100,9 +100,24 @@ class ChatClient:
             raise ChatError(f"Chat at {self.host} rejected the message{detail}", transient=False)
 
 
-def format_message(sender: str, ts: str, text: str, incomplete: bool = False) -> str:
-    head = f"\U0001F4E9 {sender or '(unknown sender)'}"
+def format_message(
+    sender: str,
+    ts: str,
+    text: str,
+    incomplete: bool = False,
+    label: str = "",
+    lang: str | None = None,
+) -> str:
+    prefix = f"[{label}] " if label else ""
+    head = f"\U0001F4E9 {prefix}{sender or '(unknown sender)'}"
     if ts:
         head += f"  ·  {ts.replace('T', ' ')}"
-    note = "\n⚠️ 长短信缺少部分分段(以下为已收到的部分)" if incomplete else ""
+    if incomplete:
+        if lang is not None:
+            from . import i18n
+            note = "\n" + i18n.msg(lang, "incomplete_prefix").rstrip("\n")
+        else:
+            note = "\n⚠️ 长短信缺少部分分段(以下为已收到的部分)"
+    else:
+        note = ""
     return f"{head}{note}\n{text}"

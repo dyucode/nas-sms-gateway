@@ -1,5 +1,6 @@
 // AudioWorkletProcessor: resamples between browser sampleRate (e.g. 48kHz)
 // and modem 8kHz 16-bit signed LE mono PCM (160 samples = 320 bytes / 20ms).
+// Supports software mic/speaker gain (0.2x - 2.5x) and RMS level reporting.
 
 class PcmBridgeProcessor extends AudioWorkletProcessor {
   constructor() {
@@ -13,6 +14,15 @@ class PcmBridgeProcessor extends AudioWorkletProcessor {
     this.txBuf = new Int16Array(160);
     this.txIdx = 0;
     this.muted = false;
+    this.micGain = 1.0;
+    this.spkGain = 1.0;
+
+    // RMS level metering (posted every ~5 TX frames ≈ 100ms)
+    this.txSumSq = 0;
+    this.txCount = 0;
+    this.rxSumSq = 0;
+    this.rxMeterCount = 0;
+    this.levelFrameCounter = 0;
 
     // Upsample ring buffer (WebSocket 8kHz PCM -> speaker)
     this.rxRing = new Float32Array(8000); // 1 second capacity
@@ -28,6 +38,15 @@ class PcmBridgeProcessor extends AudioWorkletProcessor {
       const msg = ev.data;
       if (msg && msg.type === 'mute') {
         this.muted = !!msg.muted;
+        return;
+      }
+      if (msg && msg.type === 'gain') {
+        if (typeof msg.micGain === 'number') {
+          this.micGain = Math.max(0.2, Math.min(2.5, msg.micGain));
+        }
+        if (typeof msg.spkGain === 'number') {
+          this.spkGain = Math.max(0.2, Math.min(2.5, msg.spkGain));
+        }
         return;
       }
       if (msg && msg.type === 'clear') {
@@ -64,19 +83,34 @@ class PcmBridgeProcessor extends AudioWorkletProcessor {
     // 1. Capture microphone and downsample to 8kHz Int16 frames (160 samples = 20ms)
     const input = inputs[0] && inputs[0][0];
     if (input) {
-      let sumSq = 0;
       for (let i = 0; i < input.length; i++) {
-        const s = this.muted ? 0 : input[i];
-        sumSq += s * s;
+        const raw = this.muted ? 0 : input[i] * this.micGain;
+        const clamped = Math.max(-1, Math.min(1, raw));
+        this.txSumSq += clamped * clamped;
+        this.txCount++;
         this.txPhase += 1;
         if (this.txPhase >= this.ratio) {
           this.txPhase -= this.ratio;
-          const clamped = Math.max(-1, Math.min(1, s));
           this.txBuf[this.txIdx++] = clamped < 0 ? clamped * 32768 : clamped * 32767;
           if (this.txIdx >= 160) {
             const copy = new Int16Array(this.txBuf);
             this.port.postMessage(copy.buffer, [copy.buffer]);
             this.txIdx = 0;
+            this.levelFrameCounter++;
+            if (this.levelFrameCounter >= 5) {
+              const micRms = this.txCount > 0 ? Math.sqrt(this.txSumSq / this.txCount) : 0;
+              const spkRms = this.rxMeterCount > 0 ? Math.sqrt(this.rxSumSq / this.rxMeterCount) : 0;
+              this.port.postMessage({
+                type: 'levels',
+                mic: Math.min(1, micRms * 3.5),
+                spk: Math.min(1, spkRms * 3.5),
+              });
+              this.txSumSq = 0;
+              this.txCount = 0;
+              this.rxSumSq = 0;
+              this.rxMeterCount = 0;
+              this.levelFrameCounter = 0;
+            }
           }
         }
       }
@@ -85,7 +119,6 @@ class PcmBridgeProcessor extends AudioWorkletProcessor {
     // 2. Upsample 8kHz PCM ring buffer to native output sampleRate
     const output = outputs[0] && outputs[0][0];
     if (output) {
-      // Wait for ~40ms (320 samples at 8kHz) before starting playback to smooth jitter
       if (!this.rxPrimed) {
         if (this.rxCount >= 320) {
           this.rxPrimed = true;
@@ -109,7 +142,11 @@ class PcmBridgeProcessor extends AudioWorkletProcessor {
             this.rxPrimed = false;
           }
         }
-        output[i] = this.rxLast + (this.rxCurr - this.rxLast) * this.rxFrac;
+        const sample = (this.rxLast + (this.rxCurr - this.rxLast) * this.rxFrac) * this.spkGain;
+        const outSample = Math.max(-1, Math.min(1, sample));
+        output[i] = outSample;
+        this.rxSumSq += outSample * outSample;
+        this.rxMeterCount++;
       }
     }
     return true;

@@ -36,7 +36,10 @@ _DELETE_ONE = re.compile(r"^AT\+CMGD=\d{1,4}$")
 
 _VOICE_ALLOWED = [
     r"AT\+CEREG\?",
+    r"AT\+GSN",
+    r"AT\+QCCID",
     r'AT\+QCFG="ims"',
+    r'AT\+QENG="servingcell"',
     r"AT\+CLIP=1",
     r"AT\+COLP=1",
     r"AT\+CRC=0",

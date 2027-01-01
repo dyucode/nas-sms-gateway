@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.phone
-    image: nas-remote-phone:1.0.0
+    image: nas-remote-phone:1.2.0
     container_name: nas-remote-phone
     restart: unless-stopped
     user: "0:0"
@@ -38,7 +38,12 @@ services:
       # DELIVERY_ALERT_AFTER: "900"
       # STORAGE_ALERT_PCT: "80"
       # HEARTBEAT_URL: ""
-      # Set SIMULATE_MODEM=1 to try the Web Phone UI without a physical USB dongle:
+      # Gateway push notification language: auto | en | zh-CN | zh-TW | ja
+      NOTIFY_LANG: "${NOTIFY_LANG:-auto}"
+      # Set DEBUG_MODE=1 to start with backend DEBUG diagnostics unlocked:
+      DEBUG_MODE: "${DEBUG_MODE:-0}"
+      # Legacy guard: SIMULATE_MODEM=1 is intentionally rejected at startup
+      # so obsolete configs never accidentally drive a physical USB modem.
       SIMULATE_MODEM: "${SIMULATE_MODEM:-0}"
     healthcheck:
       test: ["CMD", "python", "-c", "import ssl,urllib.request; ctx=ssl._create_unverified_context(); urllib.request.urlopen('https://127.0.0.1:8443/api/health', context=ctx, timeout=5)"]

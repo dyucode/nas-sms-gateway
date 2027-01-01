@@ -4,7 +4,7 @@ Run with ``python -m smsgw.phone_main``.
 CLI utilities:
   ``python -m smsgw.phone_main --show-token``    Print active login token (generates a random one if unset)
   ``python -m smsgw.phone_main --rotate-token``  Generate and save a fresh random login token
-Set ``SIMULATE_MODEM=1`` to run locally without physical USB hardware.
+Set ``DEBUG_MODE=1`` to start with backend debug diagnostics enabled.
 """
 
 from __future__ import annotations
@@ -17,12 +17,29 @@ import sys
 from typing import List, Optional
 
 from aiohttp import web
+from aiohttp.abc import AbstractAccessLogger
+
+
+class _NoQueryAccessLogger(AbstractAccessLogger):
+    """Access logger that omits URL query strings so sensitive params never hit logs."""
+
+    def log(self, request: web.BaseRequest, response: web.StreamResponse, time: float) -> None:
+        self.logger.info(
+            '%s "%s %s %s" %s %s',
+            request.remote or "-",
+            request.method,
+            request.path,
+            f"HTTP/{request.version.major}.{request.version.minor}",
+            response.status,
+            response.body_length,
+        )
 
 from .chat import ChatClient, ChatError
 from .main import Config
+from .modems import ModemManager
 from .store import Store
 from .telegram import TelegramClient, TelegramError
-from .voice import DeliveryWorker, PhoneController, SimulatedPhoneController
+from .voice import DeliveryWorker, RecentLogBuffer
 from .web_server import RemotePhoneWebServer, build_ssl_context, load_or_create_token, rotate_token
 
 log = logging.getLogger("smsgw.phone")
@@ -96,8 +113,19 @@ async def _serve() -> int:
     tls_auto = os.environ.get("TLS_AUTO", "1") == "1"
     tls_dir = os.environ.get("TLS_DIR", os.path.join(os.path.dirname(cfg.db_path) or ".", "tls"))
     tls_sans = [s for s in os.environ.get("TLS_SANS", "").split(",") if s.strip()]
-    simulate = os.environ.get("SIMULATE_MODEM", "0") == "1"
+    debug_mode = os.environ.get("DEBUG_MODE", "0") == "1"
     pcm_iface = int(os.environ.get("USB_PCM_IFACE", "1"))
+
+    # Safety stop: prevent legacy SIMULATE_MODEM=1 configs from silently talking to real hardware.
+    if os.environ.get("SIMULATE_MODEM", "0").strip().lower() in ("1", "true", "yes"):
+        log.error(
+            "SIMULATE_MODEM is no longer supported in production. "
+            "Refusing to start so real USB hardware is never accessed unexpectedly."
+        )
+        return 2
+
+    if debug_mode and "LOG_LEVEL" not in os.environ:
+        logging.getLogger("smsgw").setLevel(logging.DEBUG)
 
     os.makedirs(os.path.dirname(cfg.db_path) or ".", exist_ok=True)
     store = Store(cfg.db_path)
@@ -112,37 +140,40 @@ async def _serve() -> int:
         if srv:
             srv.on_modem_event(ev_type, payload)
 
-    def on_audio_rx(pcm: bytes) -> None:
+    def on_audio_rx(modem_id: str, pcm: bytes) -> None:
         srv = server_holder["srv"]
         if srv:
-            srv.on_modem_audio_rx(pcm)
+            srv.on_modem_audio_rx(pcm, modem_id=modem_id)
 
-    if simulate:
-        log.warning("SIMULATE_MODEM=1: running with simulated 4G modem (no real calls/SMS)")
-        controller = SimulatedPhoneController(store, on_event=on_event, on_audio_rx=on_audio_rx)
-    else:
-        controller = PhoneController(
-            cfg,
-            store,
-            on_event=on_event,
-            on_audio_rx=on_audio_rx,
-            delivery=delivery,
-            pcm_iface=pcm_iface,
-        )
+    controller = ModemManager(
+        cfg,
+        store,
+        on_event=on_event,
+        on_audio_rx=on_audio_rx,
+        delivery=delivery,
+        pcm_iface=pcm_iface,
+    )
 
     ssl_ctx, ca_cert_path = build_ssl_context(tls_auto, tls_dir, tls_sans)
+    log_buffer = RecentLogBuffer(maxlen=300)
+    logging.getLogger("smsgw").addHandler(log_buffer)
     server = RemotePhoneWebServer(
         store,
         controller,
         token,
         ca_cert_path=ca_cert_path,
         secure_cookie=ssl_ctx is not None,
+        log_buffer=log_buffer,
+        debug_mode=debug_mode,
     )
     server_holder["srv"] = server
     loop = asyncio.get_running_loop()
     server.attach_loop(loop)
 
-    runner = web.AppRunner(server.app)
+    runner = web.AppRunner(
+        server.app,
+        access_log_class=_NoQueryAccessLogger,
+    )
     await runner.setup()
     site = web.TCPSite(runner, host, port, ssl_context=ssl_ctx)
     await site.start()
