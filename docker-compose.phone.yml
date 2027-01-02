@@ -1,9 +1,10 @@
 services:
   remote-phone:
-    build:
-      context: .
-      dockerfile: Dockerfile.phone
-    image: nas-remote-phone:1.2.0
+    image: dyucode/dji-4g-remote-phone:latest
+    # Uncomment below to build locally from source instead of pulling from Docker Hub:
+    # build:
+    #   context: .
+    #   dockerfile: Dockerfile.phone
     container_name: nas-remote-phone
     restart: unless-stopped
     user: "0:0"

@@ -8,6 +8,7 @@ Turn your **Synology NAS (DSM 7)**, Docker, or Linux host and **DJI 1st-gen 4G U
 Make browser-based remote calls, chat over two-way SMS, copy OTP verification codes in one click, and forward alerts to Synology Chat or Telegram via driverless `libusb`/`pyusb` — no kernel serial/audio drivers required.
 
 [![Release](https://img.shields.io/github/v/release/dyucode/dji-4g-remote-phone?style=flat-square&color=2563eb)](https://github.com/dyucode/dji-4g-remote-phone/releases/latest)
+[![Docker Hub](https://img.shields.io/docker/pulls/dyucode/dji-4g-remote-phone?style=flat-square&logo=docker&logoColor=white&color=2496ed)](https://hub.docker.com/r/dyucode/dji-4g-remote-phone)
 [![License: MIT](https://img.shields.io/badge/license-MIT-64748b?style=flat-square)](./LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![Docker Compose](https://img.shields.io/badge/docker-compose-2496ed?style=flat-square&logo=docker&logoColor=white)](./docker-compose.phone.yml)
@@ -98,25 +99,26 @@ Make browser-based remote calls, chat over two-way SMS, copy OTP verification co
 
 ### Option 2 — NAS Remote Phone (Recommended)
 
-1. Clone this repository to your NAS (for example `/volume1/docker/dji-4g-remote-phone`):
-   ```bash
-   git clone https://github.com/dyucode/dji-4g-remote-phone.git
-   ```
-2. *(Optional)* Add notification secrets into `./secrets/` (`chmod 600`):
+**Fastest — Prebuilt Multi-Arch Image (`linux/amd64` & `linux/arm64`):**
+
+1. Pull `dyucode/dji-4g-remote-phone:latest` directly from **Docker Hub** (or search `dji-4g-remote-phone` in **Synology Container Manager → Registry**).
+2. Create a working folder on your NAS (for example `/volume1/docker/dji-4g-remote-phone`) and save [`docker-compose.phone.yml`](./docker-compose.phone.yml) inside it.
+3. *(Optional)* Add notification secrets into `./secrets/` (`chmod 600`):
    - `secrets/chat_webhook_url.txt`: Synology Chat incoming webhook URL (one line).
    - `secrets/telegram.txt`: line 1 = bot token from `@BotFather`, line 2 = your chat ID.
    - `secrets/web_token.txt`: **leave absent** to auto-generate a cryptographically random token in `/data/web_token.txt`.
-3. Set `TLS_SANS` in `docker-compose.phone.yml` to your NAS LAN/VPN IP and hostname (e.g. `192.168.1.100,nas.local`).
-4. Build and start:
+4. Set `TLS_SANS` in `docker-compose.phone.yml` to your NAS LAN/VPN IP and hostname (e.g. `192.168.1.100,nas.local`).
+5. Start the container:
    ```bash
-   docker compose -f docker-compose.phone.yml up -d --build
+   docker compose -f docker-compose.phone.yml up -d
    ```
-5. Retrieve your auto-generated login token:
+   *(Prefer building from source? Run `git clone https://github.com/dyucode/dji-4g-remote-phone.git`, uncomment `build:` in `docker-compose.phone.yml`, and run `docker compose -f docker-compose.phone.yml up -d --build` — or build manually with `docker build -f Dockerfile.phone -t dyucode/dji-4g-remote-phone:latest .`.)*
+6. Retrieve your auto-generated login token:
    ```bash
    docker exec nas-remote-phone python -m smsgw.phone_main --show-token
    ```
    *(Rotate it anytime with `--rotate-token`, then restart the container.)*
-6. Open `https://<NAS-IP>:8443` over your LAN or VPN.
+7. Open `https://<NAS-IP>:8443` over your LAN or VPN.
 
 ### Option 1 — Minimal Receive-Only SMS Gateway (`smsgw`)
 

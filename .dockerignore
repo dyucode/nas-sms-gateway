@@ -11,3 +11,5 @@ secrets
 tests
 *.log
 *.zip
+docs
+.github
