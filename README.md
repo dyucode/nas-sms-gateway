@@ -9,15 +9,15 @@ Make browser-based remote calls, chat over two-way SMS, copy OTP verification co
 
 [![Release](https://img.shields.io/github/v/release/dyucode/nas-remote-phone?style=flat-square&color=2563eb)](https://github.com/dyucode/nas-remote-phone/releases/latest)
 [![Docker Hub](https://img.shields.io/docker/pulls/dyucode/nas-remote-phone?style=flat-square&logo=docker&logoColor=white&color=2496ed)](https://hub.docker.com/r/dyucode/nas-remote-phone)
-[![License: MIT](https://img.shields.io/badge/license-MIT-64748b?style=flat-square)](./LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-64748b?style=flat-square)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-[![Docker Compose](https://img.shields.io/badge/docker-compose-2496ed?style=flat-square&logo=docker&logoColor=white)](./docker-compose.phone.yml)
+[![Docker Compose](https://img.shields.io/badge/docker-compose-2496ed?style=flat-square&logo=docker&logoColor=white)](docker-compose.phone.yml)
 
-[See It in Action](#see-it-in-action) · [Features](#what-you-can-do) · [Hardware](#supported-hardware) · [Quick Start](#quick-start) · [Security](#security--privacy) · [Operations Guide](./REMOTE_PHONE.md)
+[See It in Action](#see-it-in-action) · [Features](#what-you-can-do) · [Hardware](#supported-hardware) · [Quick Start](#quick-start) · [Security](#security--privacy) · [Operations Guide](REMOTE_PHONE.md)
 
 <br />
 
-<img src="./docs/assets/hero-banner.jpg" alt="NAS Remote Phone — home NAS with dual USB 4G LTE modems connected to laptop and smartphone" width="100%" />
+<img src="https://raw.githubusercontent.com/dyucode/nas-remote-phone/main/docs/assets/hero-banner.jpg" alt="NAS Remote Phone — home NAS with dual USB 4G LTE modems connected to laptop and smartphone" width="100%" />
 
 <p><sub>Tested on Synology DS218+ (DSM 7.2) with the DJI first-generation 4G USB module (Quectel EG25-G based, <code>2ca3:4006</code>).</sub></p>
 <p><sub><b>中文简介：</b>支持大疆一代 4G 模块（DJI 4G / 移远 EG25-G / 百望 QDC507，<code>2ca3:4006</code>）免驱直连群晖 NAS（DSM 7）或 Docker 主机，单容器实现多卡多待远程 VoLTE 通话、双向短信、验证码自动识别与 Telegram / Synology Chat 转发。</sub></p>
@@ -29,7 +29,7 @@ Make browser-based remote calls, chat over two-way SMS, copy OTP verification co
 ## See It in Action
 
 <div align="center">
-  <img src="./docs/assets/demo.gif" alt="NAS Remote Phone v1.2.0 animated product walkthrough" width="94%" />
+  <img src="https://raw.githubusercontent.com/dyucode/nas-remote-phone/main/docs/assets/demo.gif" alt="NAS Remote Phone v1.2.0 animated product walkthrough" width="94%" />
 </div>
 
 - **Multi-SIM switching** across one or more USB 4G dongles inside a single container (`:8443`).
@@ -44,21 +44,21 @@ Make browser-based remote calls, chat over two-way SMS, copy OTP verification co
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="./docs/assets/overview-light.png" alt="Multi-SIM Overview (Light Mode)" /><br />
+      <img src="https://raw.githubusercontent.com/dyucode/nas-remote-phone/main/docs/assets/overview-light.png" alt="Multi-SIM Overview (Light Mode)" /><br />
       <sub><b>Overview (Light Mode)</b> — Multi-SIM cards, OTP extractor, storage ring &amp; 24h RF trend</sub>
     </td>
     <td width="50%" align="center">
-      <img src="./docs/assets/overview-dark.png" alt="Multi-SIM Overview (Dark Mode)" /><br />
+      <img src="https://raw.githubusercontent.com/dyucode/nas-remote-phone/main/docs/assets/overview-dark.png" alt="Multi-SIM Overview (Dark Mode)" /><br />
       <sub><b>Overview (Dark Mode)</b> — Crisp dark palette with zero-dependency native SVG charts</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="./docs/assets/comms-sms.png" alt="Two-Way SMS with inline OTP copy" /><br />
+      <img src="https://raw.githubusercontent.com/dyucode/nas-remote-phone/main/docs/assets/comms-sms.png" alt="Two-Way SMS with inline OTP copy" /><br />
       <sub><b>Two-Way SMS</b> — Conversation threads, SIM line badges, search &amp; inline OTP copy</sub>
     </td>
     <td width="50%" align="center">
-      <img src="./docs/assets/diagnostics-debug.png" alt="DEBUG Mode AT console & USB scan" /><br />
+      <img src="https://raw.githubusercontent.com/dyucode/nas-remote-phone/main/docs/assets/diagnostics-debug.png" alt="DEBUG Mode AT console & USB scan" /><br />
       <sub><b>Diagnostics &amp; DEBUG Mode</b> — Read-only AT console, USB scanner &amp; live logs</sub>
     </td>
   </tr>
@@ -102,7 +102,7 @@ Make browser-based remote calls, chat over two-way SMS, copy OTP verification co
 **Fastest — Prebuilt Multi-Arch Image (`linux/amd64` & `linux/arm64`):**
 
 1. Pull `dyucode/nas-remote-phone:latest` directly from **Docker Hub** (or search `nas-remote-phone` in **Synology Container Manager → Registry**).
-2. Create a working folder on your NAS (for example `/volume1/docker/nas-remote-phone`) and save [`docker-compose.phone.yml`](./docker-compose.phone.yml) inside it.
+2. Create a working folder on your NAS (for example `/volume1/docker/nas-remote-phone`) and save [`docker-compose.phone.yml`](docker-compose.phone.yml) inside it.
 3. *(Optional)* Add notification secrets into `./secrets/` (`chmod 600`):
    - `secrets/chat_webhook_url.txt`: Synology Chat incoming webhook URL (one line).
    - `secrets/telegram.txt`: line 1 = bot token from `@BotFather`, line 2 = your chat ID.
@@ -217,7 +217,7 @@ python -m pytest -q                  # Full unit & integration test suite (no ha
 python -m pytest -m integration -q   # Integration tests only
 ```
 
-Detailed setup, multi-SIM wiring, backup/restore, and troubleshooting live in [REMOTE_PHONE.md](./REMOTE_PHONE.md).
+Detailed setup, multi-SIM wiring, backup/restore, and troubleshooting live in [REMOTE_PHONE.md](REMOTE_PHONE.md).
 
 ---
 
@@ -228,4 +228,4 @@ Built from scratch in Python based on publicly documented community research aro
 - **[DJOneHub](https://github.com/ZenGeekLabs/DJOneHub)** by ZenGeekLabs (Go)
 - **[VoHive](https://github.com/iniwex5/vohive)** by iniwex5
 
-**No source code from DJOneHub or VoHive is included.** Released under the [MIT License](./LICENSE).
+**No source code from DJOneHub or VoHive is included.** Released under the [MIT License](LICENSE).
