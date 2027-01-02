@@ -47,7 +47,7 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/dji-4g-remote-phone
+            ${{ secrets.DOCKERHUB_USERNAME }}/nas-remote-phone
             ghcr.io/${{ github.repository }}
           flavor: |
             latest=auto
@@ -74,7 +74,7 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-          repository: ${{ secrets.DOCKERHUB_USERNAME }}/dji-4g-remote-phone
-          short-description: "NAS Remote Phone: DJI 4G (EG25-G/QDC507) multi-SIM VoLTE web phone & SMS/OTP gateway for Synology"
+          repository: ${{ secrets.DOCKERHUB_USERNAME }}/nas-remote-phone
+          short-description: "Multi-SIM VoLTE web phone & SMS/OTP gateway for Synology NAS & Docker (DJI 4G / EG25-G / QDC507)"
           readme-filepath: ./README.md
           enable-url-completion: true

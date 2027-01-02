@@ -1,6 +1,6 @@
 services:
   remote-phone:
-    image: dyucode/dji-4g-remote-phone:latest
+    image: dyucode/nas-remote-phone:latest
     # Uncomment below to build locally from source instead of pulling from Docker Hub:
     # build:
     #   context: .
