@@ -10,7 +10,7 @@
 >
 > Only one container can claim a given USB dongle at a time. Stop the receive-only `smsgw` container before starting `nas-remote-phone`.
 
-1. Copy this repository to your NAS (for example `/volume1/docker/nas-remote-phone`).
+1. Pull the prebuilt multi-arch (`linux/amd64` + `linux/arm64`) image `dyucode/nas-remote-phone:latest` from **Docker Hub** (also mirrored at `ghcr.io/dyucode/nas-remote-phone:latest`), or search `dyucode/nas-remote-phone` in **Synology Container Manager → Registry**. Then create a folder on your NAS (for example `/volume1/docker/nas-remote-phone`) and save `docker-compose.phone.yml` inside it.
 2. *(Optional)* Add notification secrets into `./secrets/` (`chmod 600`):
    - `secrets/chat_webhook_url.txt`: Synology Chat incoming webhook URL (one line).
    - `secrets/telegram.txt`: line 1 = bot token from `@BotFather`, line 2 = your chat ID.
@@ -20,10 +20,11 @@
    TLS_SANS: "${TLS_SANS:-192.168.1.100,nas.local}"
    ```
    *(Optional: bind `"192.168.1.100:8443:8443"` instead of `"8443:8443"` to restrict access to a single LAN/VPN interface.)*
-4. Build and start:
+4. Start the container:
    ```bash
-   docker compose -f docker-compose.phone.yml up -d --build
+   docker compose -f docker-compose.phone.yml up -d
    ```
+   *(Prefer building from source? Run `git clone https://github.com/dyucode/nas-remote-phone.git`, uncomment the `build:` block in `docker-compose.phone.yml`, and run `docker compose -f docker-compose.phone.yml up -d --build`.)*
 5. Retrieve your random access token:
    ```bash
    docker exec nas-remote-phone python -m smsgw.phone_main --show-token
